@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Heiny Score</title>
+<meta name="claude:search" content="Calculadora del Heiny Score para escoger influenciadores de Heineken. Un widget principal muestra el score, sus 6 componentes con peso y puntaje, y los rangos Alto, Medio y Bajo como KPI. Cada componente vive en su propio widget: audiencia y geo-mix, views, Cultural Fit, Brand Fit, Influence de Klear y Heineken Desire Score, más los filtros de entrada. Cada widget tiene título, descripción corta, resultado contra benchmark y conclusión. Estilo oscuro verde neón, métricas en plata, rojo solo para alertas.">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: consultoría premium, titulares claros, explicaciones cortas en español
+   IDEA: un score que se lee en tres minutos: qué lo compone y si el resultado es bueno o malo
+   PICTURE: el anillo del Heiny Score con su regla de rangos
+   COLOUR+TYPE: verde botella nocturno y verde neón, plata para métricas, rojo solo para alertas y la estrella; Poppins
+   LAYOUT: barra superior, fila con perfil y Heiny Score, luego una grilla de widgets por componente */
+:root{color-scheme:dark;--bg:#040b07;--line:#1d5a34;--ink:#eaf7ee;--soft:#8fb59b;--g:#22e36b;--g2:#7dff9e;--lime:#d9f45a;--m:#d3ded8;--m2:#9fb3a9;--red:#ff2d45;--amber:#f5a524}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Poppins,Arial,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{padding:18px max(2vw,10px) 40px}
+.app{max-width:1500px;margin:0 auto;border-radius:34px;padding:18px;border:1px solid #22e36b55;background:linear-gradient(#22e36b08 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,#22e36b08 1px,transparent 1px) 0 0/28px 28px,radial-gradient(900px 420px at 50% 0,#0f3a20,transparent 70%),#06110a;box-shadow:0 0 60px -10px #22e36b44}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.brandp{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:18px;padding:8px 14px;background:#06110a}
+.brandp b{display:block;font-size:15px;line-height:1.1}.brandp small{display:block;color:var(--g);font-size:10px;font-weight:700;letter-spacing:1.5px}
+.apptl small{display:block;color:var(--g);font-size:10.5px;font-weight:700;letter-spacing:2px}.apptl h1{font-size:17px;font-weight:600}
+.search{flex:1 1 280px;display:flex;align-items:center;gap:8px;border:1px solid var(--g);border-radius:999px;padding:4px 4px 4px 14px;background:#06110a;box-shadow:0 0 18px #22e36b33}
+.search span{color:var(--g);font-weight:700}.search input{flex:1;background:transparent;border:0;min-height:38px;font-size:15px;outline:0}
+.pbtn{border:1px solid var(--line);background:#0a1a10;border-radius:16px;padding:9px 14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.pbtn.go{background:var(--g);color:#03130a;border:0;border-radius:999px;box-shadow:0 0 18px #22e36b77}
+.pbtn .dot{width:9px;height:9px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 2px 0}
+.chips .lb{color:var(--g);font-weight:700;font-size:11px;letter-spacing:2px;margin-right:4px}
+.chip{border:1px solid var(--g);background:#22e36b26;color:var(--g2);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600}
+.chip.off{background:transparent;border-color:var(--line);color:var(--soft)}
+.crit{margin-left:auto;color:var(--soft);font-size:12px}.crit b{color:var(--g2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:600;margin-left:6px}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;align-items:center}
+.nav [role=tab]{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 16px;font-weight:600;color:var(--soft);min-height:40px}
+.nav [role=tab][aria-selected=true]{background:var(--g);color:#03130a;border-color:var(--g)}
+.view[hidden]{display:none}
+.pn{border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,#0d2215,#08160d);display:flex;flex-direction:column;box-shadow:inset 0 1px 0 #22e36b22}
+.ph{padding:16px 18px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.ph>div{flex:1 1 200px}.ph h2{font-size:17px;font-weight:700}
+.pd{margin-top:3px;color:var(--soft);font-size:12.5px;line-height:1.4}
+.wt{border:1px solid var(--g);color:var(--g2);border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.wt.m{border-color:#d3ded888;color:var(--m)}
+.pb{padding:12px 18px 14px;flex:1}
+.pf{border-top:1px solid var(--line);padding:12px 18px 14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;font-size:12.8px;line-height:1.45;color:#d6eadc;background:#06110a66;border-radius:0 0 24px 24px}
+.vd{border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.v-ok{background:var(--g);color:#03130a}.v-mid{background:var(--amber);color:#1a1200}.v-no{background:var(--red);color:#fff}.v-na{background:#26372d;color:var(--m)}
+.top2{display:grid;gap:14px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.top2{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr)}}
+.grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.wide{grid-column:1/-1}
+@media(min-width:1100px){.grid .w2{grid-column:span 2}}
+.kr{padding:9px 0;border-top:1px solid #1d5a3466}.kr:first-child{border-top:0;padding-top:2px}
+.kh{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12.8px}.kh b{font-weight:700}
+.kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.3px;color:var(--soft);margin-top:3px;align-items:center}.kv b{color:var(--ink);font-weight:700}.kv .pill{margin-left:auto}
+.kb{position:relative;height:7px;border-radius:999px;background:#13261a;margin-top:7px}
+.kb i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+.kb em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
+.tag{font-size:10.5px;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap;font-weight:600}
+.tag.s{border-color:#f5a52488;color:#ffd28a}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%}
+.p-top{background:#22e36b22}.p-top i{background:var(--g)}.p-mid{background:#f5a52422}.p-mid i{background:var(--amber)}.p-low{background:#ff2d4522}.p-low i{background:var(--red)}.p-na{background:#26372d}.p-na i{background:var(--m2)}
+.note{font-size:11.5px;color:var(--soft);margin-top:8px}.note b{color:#fff}
+.prof{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.av{width:118px;height:118px;border-radius:50%;border:3px solid var(--g);box-shadow:0 0 26px #22e36b77;background:#0a1a10 center/cover;display:grid;place-content:center;font-size:44px;font-weight:700;color:var(--g2);flex:none;position:relative}
+.foto{display:inline-block;margin-top:8px;border:1px solid var(--g);background:#06110a;border-radius:10px;padding:3px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
+.nm{font-size:20px;font-weight:700}.hd{color:var(--g);font-weight:600;font-size:13px}.hd b{color:var(--ink);margin-left:6px}.ds{color:var(--soft);font-size:12.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:14px}
+.tile{border:1px solid var(--line);border-radius:16px;padding:9px 12px;background:#06110a}
+.tile small{display:block;font-size:10.5px;color:var(--soft);font-weight:700;letter-spacing:.8px}.tile b{display:block;font-size:20px;color:var(--ink)}.tile span{font-size:11.5px;color:var(--soft)}
+.hs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:560px){.hs{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.ring{width:170px;height:170px}
+.scale{margin-top:4px}
+.sbar{display:grid;grid-template-columns:60fr 15fr 25fr;height:12px;border-radius:999px;overflow:hidden;position:relative}
+.sbar i:nth-child(1){background:#ff2d4566}.sbar i:nth-child(2){background:#f5a524aa}.sbar i:nth-child(3){background:var(--g)}
+.sbar em{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff}
+.slab{display:grid;grid-template-columns:60fr 15fr 25fr;font-size:11px;font-weight:700;margin-top:6px}
+.slab span:nth-child(1){color:#ff8a98}.slab span:nth-child(2){color:#ffd28a}.slab span:nth-child(3){color:var(--g2)}
+.slab small{display:block;font-weight:500;color:var(--soft)}
+.comp{width:100%;border-collapse:collapse;font-size:12.8px;margin-top:14px}
+.comp th{text-align:left;font-size:10.5px;color:var(--soft);font-weight:700;letter-spacing:.8px;padding:6px 4px;border-bottom:1px solid var(--line)}
+.comp td{padding:7px 4px;border-bottom:1px solid #1d5a3455;vertical-align:middle}
+.comp td.n{text-align:right;white-space:nowrap;font-weight:700}
+.cb{position:relative;height:6px;border-radius:999px;background:#13261a;min-width:70px}.cb i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}.cb em{position:absolute;top:-3px;bottom:-3px;left:60%;width:2px;background:#fff}
+.mini{width:52px;height:52px;flex:none}
+.lvl{display:flex;gap:6px;margin:2px 0 8px}
+.lvl span{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-content:center;font-weight:700;font-size:12px;color:var(--soft)}
+.lvl span.on{background:var(--g);color:#03130a;border-color:var(--g);box-shadow:0 0 10px #22e36b99}
+.fl{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #1d5a3466;font-size:12.8px}.fl:first-child{border-top:0}
+.geo .row{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin:0 0 6px}.geo .row b{color:var(--g)}.geo .row .m{color:var(--m)}
+.gbar{height:8px;border-radius:999px;background:var(--m2);overflow:hidden}.gbar i{display:block;height:100%;background:linear-gradient(90deg,#16b552,var(--lime))}
+.ct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.ct div{border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center;background:#06110a}.ct small{display:block;font-size:10px;color:var(--soft);font-weight:700}.ct b{font-size:14px;color:var(--g2)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th{text-align:left;font-weight:600;color:var(--soft);font-size:11.5px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.t td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.t td.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.sum div{border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:#06110a}.sum b{display:block;font-size:22px;color:var(--g2)}.sum span{font-size:11.5px;color:var(--soft)}
+.sbtn{border:1px solid var(--line);background:#06110a;border-radius:999px;padding:5px 12px;font-weight:600;font-size:12px;min-height:34px}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}}
+.ov{position:fixed;inset:0;background:#000b;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}.ov.on{opacity:1;pointer-events:auto}
+.dr{position:fixed;top:0;right:0;height:100%;width:min(520px,100%);background:#07160d;border-left:1px solid var(--line);z-index:6;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;box-shadow:-20px 0 60px #000}.dr.on{transform:none}
+.dr header{padding:18px 18px 12px;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--line)}
+.dr header small{color:var(--g);font-size:10.5px;font-weight:700;letter-spacing:2px}.dr header h2{font-size:21px;font-weight:700;margin-top:4px}
+.x{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:20px}
+.dtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dtabs button{border:0;background:transparent;border-radius:999px;padding:9px;font-weight:600;color:var(--soft);min-height:42px}.dtabs button[aria-selected=true]{background:var(--g);color:#03130a}
+.dbody{flex:1;overflow-y:auto;padding:6px 18px 18px}
+.dfoot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.lab{color:var(--g);font-size:11px;font-weight:700;letter-spacing:1.5px;margin:16px 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lab .lnk{color:#ff8a98;background:none;border:0;font-size:11.5px;font-weight:700;letter-spacing:0;padding:4px 0}
+.in{width:100%;background:#0b1d12;border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:44px;font-size:15px}
+textarea.in{resize:vertical;min-height:64px;line-height:1.4}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.fld small{display:block;color:var(--soft);font-size:11px;margin-top:2px}
+.card2{border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:8px;background:#0a1a10}
+.card2 .h{display:flex;justify-content:space-between;font-weight:700;font-size:13px;gap:8px}.card2 .h span{color:var(--soft);font-weight:500;font-size:11.5px;text-align:right}.card2 .h b{color:var(--g2)}
+.dots{display:flex;gap:8px;margin:8px 0 4px}
+.dots button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#06110a;font-weight:700}
+.dots button[aria-pressed=true]{background:var(--g);color:#03130a;border-color:var(--g);box-shadow:0 0 12px #22e36b99}
+.card2 p{font-size:12px;color:var(--soft)}
+.chk{display:flex;gap:10px;align-items:center;font-size:13px;margin:8px 0;min-height:32px}.chk input{width:22px;height:22px;accent-color:var(--g)}
+input[type=range]{width:100%;accent-color:var(--g)}
+.req{display:flex;gap:6px;margin-top:6px}.req button{flex:1;border:1px solid var(--line);background:#06110a;border-radius:999px;padding:6px 4px;font-size:11.5px;font-weight:600;color:var(--soft);min-height:36px}.req button[aria-pressed=true]{background:var(--g);color:#03130a;border-color:var(--g)}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="app">
+  <div class="bar">
+    <div class="brandp"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.8-6.3 3.8 1.7-7L2 9.2l7.1-.6z" fill="#ff2d45"/></svg><div><b>Heineken</b><small>THE HEINY SCORE</small></div></div>
+    <div class="apptl"><small>ALINA - TALENT INTELLIGENCE</small><h1>Evaluador de perfiles del crew</h1></div>
+    <form class="search" id="sform"><span>@</span><input id="q" placeholder="Busca un talento del crew" aria-label="Buscar talento del crew" list="crewlist"><datalist id="crewlist"></datalist><button class="pbtn go" type="submit">Analizar</button></form>
+    <button class="pbtn" id="openc" type="button">Criterios</button>
+    <span class="pbtn"><i class="dot"></i><span id="srcp">Klear</span></span>
+    <button class="pbtn" id="copy" type="button">Copiar</button>
+  </div>
+  <div class="chips" id="interests"></div>
+  <div class="nav"><div role="tablist" style="display:flex;gap:6px;flex-wrap:wrap"><button role="tab" data-v="talento" aria-selected="true">Talento</button><button role="tab" data-v="crew" aria-selected="false">Crew</button><button role="tab" data-v="bench" aria-selected="false">Benchmarks</button></div><label class="pbtn" style="margin-left:auto;min-height:40px;padding:6px 14px" for="file">Importar crew</label><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
+
+<section class="view" id="v-talento">
+  <div class="top2">
+    <section class="pn">
+      <header class="ph"><div><h2>Perfil del talento</h2><p class="pd">Quién es, cuánta gente lo ve y cuánto interactúa frente a su tier.</p></div><button type="button" class="sbtn" id="adj">Ajustar data</button></header>
+      <div class="pb">
+        <div class="prof"><div style="text-align:center"><div class="av" id="av"></div><label class="foto" for="fotoin">+ Foto</label><input type="file" id="fotoin" accept="image/*" hidden></div>
+          <div style="flex:1 1 200px"><div class="nm" id="nm"></div><div class="hd" id="hd"></div><div class="ds" id="ds"></div></div></div>
+        <div class="tiles" id="ptiles"></div>
+      </div>
+      <footer class="pf" id="f-perfil"></footer>
+    </section>
+    <section class="pn">
+      <header class="ph"><div><h2>Heiny Score</h2><p class="pd">El KPI del talento: 7 componentes ponderados. 60 es el mercado; 75 o más entra al crew.</p></div><span class="wt" id="hsband"></span></header>
+      <div class="pb">
+        <div class="hs"><svg class="ring" id="ring" viewBox="0 0 170 170" role="img" aria-label="Heiny Score"></svg>
+          <div><div class="scale"><div class="sbar"><i></i><i></i><i></i><em id="smark"></em></div>
+            <div class="slab"><span>Bajo<small>0 a 59: bajo el mercado</small></span><span>Medio<small>60 a 74</small></span><span>Alto<small>75+: Heiny Talent</small></span></div></div>
+            <p class="note">Cada componente se lleva a 0-100. <b>60</b> = igual al benchmark o "cumple"; más es mejor.</p></div></div>
+        <table class="comp" id="comp"></table>
+      </div>
+      <footer class="pf" id="f-hs"></footer>
+    </section>
+  </div>
+  <div class="grid">
+    <section class="pn"><header class="ph"><div><h2>Filtros de entrada</h2><p class="pd">Requisitos de consumo responsable. No suman puntos: si uno indispensable falla, bloquea.</p></div></header><div class="pb" id="filt"></div><footer class="pf" id="f-filt"></footer></section>
+    <section class="pn geo"><header class="ph"><div><h2>Audiencia y geo-mix</h2><p class="pd">Qué tanto de su audiencia está en las ciudades prioritarias y en edad target.</p></div><span class="wt" id="w-aud"></span></header><div class="pb" id="b-aud"></div><footer class="pf" id="f-aud"></footer></section>
+    <section class="pn"><header class="ph"><div><h2>Views e impresiones</h2><p class="pd">Views promedio por pieza frente a lo esperado para su tier.</p></div><span class="wt m" id="w-vw"></span></header><div class="pb" id="b-vw"></div><footer class="pf" id="f-vw"></footer></section>
+    <section class="pn"><header class="ph"><div><h2>Cultural Fit</h2><p class="pd">Legitimidad del talento dentro del territorio de pasión. Criterio del equipo Alina.</p></div><span class="wt" id="w-cf"></span></header><div class="pb" id="b-cf"></div><footer class="pf" id="f-cf"></footer></section>
+    <section class="pn"><header class="ph"><div><h2>Brand Fit</h2><p class="pd">Qué tan natural se ve Heineken en su contenido. Criterio del equipo Alina.</p></div><span class="wt" id="w-bf"></span></header><div class="pb" id="b-bf"></div><footer class="pf" id="f-bf"></footer></section>
+    <section class="pn"><header class="ph"><div><h2>Influence</h2><p class="pd">Influence Score de Klear (0 a 100): su capacidad de influir en su red.</p></div><span class="wt m" id="w-inf"></span></header><div class="pb" id="b-inf"></div><footer class="pf" id="f-inf"></footer></section>
+    <section class="pn"><header class="ph"><div><h2>Costo eficiencia</h2><p class="pd">Cuánto cuesta cada 1.000 views del talento frente a la mediana global de su tier.</p></div><span class="wt m" id="w-ce"></span></header><div class="pb" id="b-ce"></div><footer class="pf" id="f-ce"></footer></section>
+    <section class="pn w2"><header class="ph"><div><h2>Heineken Desire Score</h2><p class="pd">Señales de deseo: guardados, sends, menciones orgánicas y Share of Search.</p></div><span class="wt m" id="w-des"></span></header><div class="pb" id="b-des"></div><footer class="pf" id="f-des"></footer></section>
+  </div>
+</section>
+
+<section class="view" id="v-crew" hidden>
+  <section class="pn" style="margin-top:14px">
+    <header class="ph"><div><h2>Crew</h2><p class="pd">Ranking por Heiny Score. Abre un talento para ver su lectura completa.</p></div></header>
+    <div class="pb"><div class="sum" id="crewsum"></div><div class="scroll"><table class="t stack" id="crewt"></table></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="sbtn" id="save" type="button">Guardar talento actual en el crew</button><button class="sbtn" id="crewclear" type="button">Vaciar crew</button></div>
+      <p class="note" id="impmsg">Importa el Excel con Importar crew. Reconoce: arroba, nombre, red, seguidores, territorio, fuente, fecha, bio, views, alcance, likes, comentarios, influence_score, guardados, compartidos, menciones, mujeres, bogota, cali, medellin, audiencia_25_49, audiencia_18. El crew se guarda solo en este navegador.</p></div>
+    <footer class="pf" id="f-crew"></footer>
+  </section>
+</section>
+<section class="view" id="v-bench" hidden>
+  <section class="pn" style="margin-top:14px">
+    <header class="ph"><div><h2>Benchmarks y fuentes</h2><p class="pd">De dónde sale cada referencia: mercado, Klear, criterio Alina o supuesto.</p></div></header>
+    <div class="pb"><div class="scroll"><table class="t stack" id="bt"></table></div></div>
+    <footer class="pf"><span class="vd v-na">Referencia</span><p>"Mercado" es data publicada con fuente. "Criterio Alina" es una convención propia que se recalibra con los percentiles de los talentos reales de Heineken. "Supuesto" se reemplaza con data real cuando exista.</p></footer>
+  </section>
+</section>
+</div></div>
+
+<div class="ov" id="ov"></div>
+<aside class="dr" id="dr" aria-label="Criterios y calibración">
+  <header><div><small>MOTOR DE EVALUACIÓN - THE HEINY SCORE</small><h2>Criterios & Calibración</h2></div><button class="x" id="closec" type="button" aria-label="Cerrar">×</button></header>
+  <div class="dtabs" role="tablist"><button role="tab" data-d="crit" aria-selected="true">1. Criterios & Pesos</button><button role="tab" data-d="data" aria-selected="false">2. Ajustar data del perfil</button></div>
+  <div class="dbody">
+    <div id="d-crit">
+      <span class="lab">MARCA / TERRITORIO CULTURAL (BRIEF)</span><input class="in" id="b-brief" aria-label="Brief">
+      <div class="two"><div><span class="lab">AUDIENCIA OBJETIVO</span><input class="in" id="b-tgt" aria-label="Audiencia objetivo"></div><div><span class="lab">CIUDADES PRIORITARIAS</span><input class="in" id="b-cit" aria-label="Ciudades prioritarias"></div></div>
+      <span class="lab">INTERESES & TERRITORIOS DE PASIÓN</span><div class="chips" id="intsel" style="margin:0"></div>
+      <span class="lab">PONDERACIÓN DEL HEINY SCORE<button class="lnk" id="wreset" type="button">Restaurar defaults</button></span>
+      <div id="wsl"></div><p class="note" id="wtot"></p>
+      <span class="lab">SUPUESTOS DEL DESIRE SCORE</span>
+      <p class="note" style="margin-top:0">Se usan solo cuando el talento no tiene data real.</p>
+      <div class="two"><label class="fld"><input class="in" id="a-sav" type="number" step="0.1"><small>Guardados, % del alcance</small></label><label class="fld"><input class="in" id="a-sha" type="number" step="0.1"><small>Sends, % del alcance</small></label></div>
+      <div class="two"><label class="fld"><input class="in" id="a-men" type="number" step="0.1"><small>Menciones orgánicas, % del alcance</small></label><label class="fld"><input class="in" id="a-sos" type="number"><small>Share of Search mensual (Google Trends, 0 a 100)</small></label></div>
+      <span class="lab">NIVEL DE REQUERIMIENTO DE LOS FILTROS</span>
+      <p class="note" style="margin-top:0">1 No necesario: se ignora. 3 Deseable: alerta. 5 Indispensable: bloquea.</p>
+      <div id="reqs"></div>
+    </div>
+    <div id="d-data" hidden>
+      <span class="lab">PERFIL</span>
+      <div class="two" style="margin-top:0"><input class="in" id="name" placeholder="@arroba" aria-label="Arroba"><input class="in" id="full" placeholder="Nombre" aria-label="Nombre"></div>
+      <div class="two"><select class="in" id="plat" aria-label="Red"><option value="ig">Instagram</option><option value="tt">TikTok</option></select><input class="in" id="fol" type="number" placeholder="Seguidores" aria-label="Seguidores"></div>
+      <div class="two"><select class="in" id="terr" aria-label="Territorio"></select><select class="in" id="src" aria-label="Fuente"><option>Klear (estimado)</option><option>CreatorIQ</option><option>Insights reales</option><option>Mixto</option></select></div>
+      <input class="in" id="bio" placeholder="Descripción corta" aria-label="Descripción" style="margin-top:8px"><input class="in" id="date" type="date" aria-label="Fecha de la data" style="margin-top:8px">
+      <span class="lab">CULTURAL FIT Y BRAND FIT (1 A 5)</span><div id="rubric"></div>
+      <span class="lab">PERFORMANCE POR PIEZA (KLEAR)</span>
+      <div class="two" style="margin-top:0"><label class="fld"><input class="in" id="views" type="number"><small>Views promedio</small></label><label class="fld"><input class="in" id="reach" type="number"><small>Alcance promedio feed</small></label></div>
+      <div class="two"><label class="fld"><input class="in" id="likes" type="number"><small>Likes</small></label><label class="fld"><input class="in" id="com" type="number"><small>Comentarios</small></label></div>
+      <div class="two"><label class="fld"><input class="in" id="ks" type="number"><small>Influence Score Klear</small></label><label class="fld"><input class="in" id="price" type="number"><small>Precio reel (COP)</small></label></div>
+      <span class="lab">DESIRE: DATA REAL (OPCIONAL)</span>
+      <div class="two" style="margin-top:0"><label class="fld"><input class="in" id="sav" type="number"><small>Guardados promedio</small></label><label class="fld"><input class="in" id="sha" type="number"><small>Sends promedio</small></label></div>
+      <div class="two"><label class="fld"><input class="in" id="men" type="number"><small>Menciones orgánicas al mes</small></label><span></span></div>
+      <span class="lab">AUDIENCIA (KLEAR)</span>
+      <div class="two" style="margin-top:0"><label class="fld"><input class="in" id="muj" type="number"><small>Mujeres %</small></label><label class="fld"><input class="in" id="a2549" type="number"><small>Audiencia de 25 a 49 años %</small></label></div>
+      <div class="two"><label class="fld"><input class="in" id="bog" type="number"><small>Bogotá %</small></label><label class="fld"><input class="in" id="cal" type="number"><small>Cali %</small></label></div>
+      <div class="two"><label class="fld"><input class="in" id="med" type="number"><small>Medellín %</small></label><label class="fld"><input class="in" id="a18" type="number"><small>Audiencia 18+ %</small></label></div>
+      <span class="lab">FILTROS VALIDADOS EN SCOUTING</span>
+      <label class="chk"><input type="checkbox" id="c25"> Talento de 25 años o más</label>
+      <label class="chk"><input type="checkbox" id="cbs"> Brand safety y reputación sin alertas</label>
+      <label class="chk"><input type="checkbox" id="crm"> Acepta mensajes de consumo responsable</label>
+    </div>
+  </div>
+  <div class="dfoot"><button class="pbtn" id="demo" type="button" style="justify-content:center">Cargar ejemplo</button><button class="pbtn go" id="apply" type="button" style="justify-content:center">Aplicar al instante</button></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('es-CO',{maximumFractionDigits:d,minimumFractionDigits:d}):'n/d';
+const kfmt=n=>!Number.isFinite(n)?'–':n>=1e6?fmt(n/1e6,1)+'M':n>=1e3?fmt(n/1e3,1)+'K':fmt(n);
+const cap=(t,n=300)=>t.length<=n?t:t.slice(0,t.lastIndexOf(' ',n-1))+'…';
+const ok=n=>Number.isFinite(n);
+const TIERS=[['Nano',0,1e4],['Micro',1e4,5e4],['Mid',5e4,5e5],['Macro',5e5,1e6],['Top',1e6,3e6],['VIP',3e6,Infinity]];
+const tierOf=f=>TIERS.find(t=>f>=t[1]&&f<t[2])?.[0]||'Nano';
+const pick=(f,rows)=>rows.find(r=>f<r[0])||rows[rows.length-1];
+const B={erIG:2.7,erTT:[[1e4,11.6],[5e4,9.3],[5e5,7.6],[1e6,6.8],[Infinity,6.8]],vIG:[[1e4,52],[1e5,30],[5e5,25],[1e6,18],[Infinity,13]],vTT:[[1e4,27],[1e5,17],[5e5,15],[1e6,13],[Infinity,8]],ss:1.05,men:1};
+const curve=r=>{const p=[[0,0],[.5,25],[1,60],[1.5,80],[2,95],[3,100]];if(!(r>0))return 0;if(r>=3)return 100;for(let i=1;i<p.length;i++)if(r<=p[i][0]){const[a,b]=[p[i-1],p[i]];return a[1]+(r-a[0])/(b[0]-a[0])*(b[1]-a[1])}return 100};
+const lvlOf=s=>s==null?['Sin dato','p-na','na']:s>=75?['Alto','p-top','ok']:s>=60?['Medio','p-mid','mid']:['Bajo','p-low','no'];
+const DTERR=['Nightlife','Music','Fútbol','F1','Music Festivals','Lifestyle & Moda'];
+const RUB={cf:['Cultural Fit',['No tiene relación con el territorio.','Toca el territorio de forma ocasional o superficial.','Publica del territorio con frecuencia, sin autoridad reconocida.','Es voz reconocida del territorio; su comunidad lo sigue por eso.','Referente: crea tendencia y participa en la escena (eventos, colaboraciones, medios).']],
+ bf:['Brand Fit',['Estética, tono o valores en conflicto con la marca.','Neutral: sin códigos afines a la marca.','Afinidad parcial con lo premium, social o internacional.','Coherente con el universo Heineken y sin pautas recientes con cervezas competidoras.','Encarna el universo Heineken; integración natural e historial limpio con la categoría.']]};
+const COMP=[['aud','Audiencia y geo-mix','Criterio Alina'],['vw','Views e impresiones','Mercado'],['cf','Cultural Fit','Criterio Alina'],['bf','Brand Fit','Criterio Alina'],['inf','Influence','Klear'],['des','Heineken Desire Score','Supuesto + real'],['ce','Costo eficiencia','Mercado']];
+const TRM=3490.52,CPV=[[1e4,130,'Nano'],[5e4,140,'Micro'],[25e4,190,'Mid'],[1e6,100,'Macro'],[Infinity,70,'Mega']];
+const DHW={aud:20,vw:20,cf:10,bf:10,inf:10,des:20,ce:10},DAS={sav:3,sha:4,men:1,sos:50};
+const FILT=[['a18','Audiencia 18+ de 70% o más','HEINEKEN Responsible Marketing Code'],['c25','Talento de 25 años o más','WFA Responsible Marketing Pact'],['cbs','Brand safety y reputación','Validado en scouting'],['crm','Acepta mensajes de consumo responsable','HEINEKEN Responsible Marketing Code']];
+const RQN={1:'No necesario',3:'Deseable',5:'Indispensable'};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DBR={brief:'Heineken - universo premium, curaduría cultural y socialización',tgt:'Hombres y mujeres de 25 años o más',cit:'Bogotá (prioridad), Medellín, Cali'};
+let HW={...DHW,...store.get('heiny6-hw',{})},AS={...DAS,...store.get('heiny5-as',{})},RQ={a18:5,c25:5,cbs:5,crm:5,...store.get('heiny5-rq',{})},BR={...DBR,...store.get('heiny5-brief',{})},
+ TERR=store.get('heiny4-terr',DTERR),INT=store.get('heiny4-int',['Nightlife','Music','Fútbol','F1','Music Festivals']),PH=store.get('heiny5-photos',{}),crew=store.get('heiny7-crew',null),Q={cf:3,bf:3},cur=null;
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const FIELDS=['name','full','plat','fol','terr','bio','src','date','views','reach','likes','com','ks','sav','sha','men','muj','a2549','bog','cal','med','a18','price'],NUM=new Set(['fol','views','reach','likes','com','ks','sav','sha','men','muj','a2549','bog','cal','med','a18','price']),CHK=['c25','cbs','crm'];
+const SEED=[{"name": "@roberto__asis", "full": "Roberto Asís", "plat": "ig", "fol": 41900.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 8400.0, "views": null, "likes": 176.0, "com": 0, "ks": 63.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 46.0, "a2549": 67.0, "a18": 98.0, "price": 5000000.0, "psrc": "Tabla de precios Alina", "col": 40, "colest": true}, {"name": "@manoloalzamora", "full": "Manolo Alzamora", "plat": "ig", "fol": 58200.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 7100.0, "views": null, "likes": 637.0, "com": 0, "ks": 76.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 57.0, "a2549": 60.0, "a18": 98.0, "price": 4025000.0, "psrc": "Tabla de precios Alina", "col": 40, "colest": true}, {"name": "@camilosarmientom", "full": "Camilo Sarmiento", "plat": "ig", "fol": 26200.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 6800.0, "views": 5400.0, "likes": 493.0, "com": 0, "ks": 69.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 57.0, "a2549": 69.0, "a18": 98.0, "bog": 63.0, "cal": 10.0, "med": 16.0, "col": 58.0, "price": 1000000.0, "psrc": "Tabla de precios Alina"}, {"name": "@carlosbaezcarvajal", "full": "Carlos Baez", "plat": "ig", "fol": 617800.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 58500.0, "views": 124500.0, "likes": 8000.0, "com": 0, "ks": 91.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 52.0, "a2549": 48.0, "a18": 96.0, "bog": 29.0, "cal": 43.0, "med": 14.0, "col": 40.0, "price": 7500000.0, "psrc": "Tabla de precios Alina"}, {"name": "@melaniedellolmo", "full": "Melanie Dell'Olmo", "plat": "ig", "fol": 288000.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 41900.0, "views": 80400.0, "likes": 10500.0, "com": 0, "ks": 91.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 57.0, "a2549": 62.0, "a18": 98.0, "col": 10.0, "price": 6600000.0, "psrc": "Tabla de precios Alina"}, {"name": "@camilaesguerra", "full": "Camila Esguerra", "plat": "ig", "fol": 319700.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 42300.0, "views": 30600.0, "likes": 2200.0, "com": 0, "ks": 90.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 70.0, "a2549": 44.0, "a18": 96.0, "bog": 71.0, "cal": 14.0, "med": 12.0, "col": 49.0, "price": 6000000.0, "psrc": "Tabla de precios Alina"}, {"name": "@lauraosma17", "full": "Laura Osma", "plat": "ig", "fol": 163700.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 22800.0, "views": 23500.0, "likes": 1500.0, "com": 0, "ks": 75.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "a18": 98, "price": 4600000.0, "a18est": true, "psrc": "Tabla de precios Alina"}, {"name": "@ajaramilloch", "full": "Andrea Jaramillo", "plat": "ig", "fol": 338600.0, "terr": "", "bio": "Ciudad: Barranquilla", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 54900.0, "views": 89400.0, "likes": 4500.0, "com": 0, "ks": 82.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 59.0, "a2549": 62.0, "a18": 97.0, "bog": 33.0, "cal": 16.0, "med": 16.0, "col": 76.0, "price": 6500000.0, "psrc": "Tabla de precios Alina"}, {"name": "@bernardomancini", "full": "Bernardo Mancini", "plat": "ig", "fol": 32700.0, "terr": "", "bio": "Ciudad: Barranquilla", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 12100.0, "views": 15600.0, "likes": 1400.0, "com": 0, "ks": 75.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 52.0, "a18": 98.0, "price": 4200000.0, "psrc": "Tabla de precios Alina"}, {"name": "@la.sra.celin", "full": "Sra Celin", "plat": "ig", "fol": 110800.0, "terr": "", "bio": "Ciudad: Cali", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 8600.0, "views": null, "likes": 559.0, "com": 0, "ks": 73.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 66.0, "a2549": 65.0, "a18": 98.0, "bog": 33.0, "cal": 47.0, "med": 12.0, "col": 66.0, "price": 2000000.0, "psrc": "Tabla de precios Alina"}, {"name": "@juniorzamoraofficial", "full": "Junior Zamora", "plat": "ig", "fol": 28500.0, "terr": "", "bio": "Ciudad: Cali", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 2900.0, "views": 20200.0, "likes": 134.0, "com": 0, "ks": 67.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 45.0, "a2549": 51.0, "a18": 98, "cal": 100.0, "col": 88.0, "a18est": true, "price": 2500000.0, "psrc": "Klear (Est. Instagram Price, video)"}, {"name": "@agudelo888", "full": "Agudelo 888", "plat": "ig", "fol": 184700.0, "terr": "", "bio": "Ciudad: Medellín", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 18400.0, "views": null, "likes": 2600.0, "com": 0, "ks": 81.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "a18": 98, "a18est": true, "price": 2700000.0, "psrc": "Klear (Est. Instagram Price, video)"}, {"name": "@vibarco", "full": "Vibarco", "plat": "ig", "fol": 67500.0, "terr": "", "bio": "Ciudad: Medellín", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 22600.0, "views": null, "likes": 978.0, "com": 0, "ks": 75.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "a18": 98, "a18est": true, "price": 2100000.0, "psrc": "Klear (Est. Instagram Price, video)"}, {"name": "@valalonsos", "full": "Valeria Alonso", "plat": "ig", "fol": 34700.0, "terr": "", "bio": "Ciudad: Medellín", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 26800.0, "views": 19600.0, "likes": 3100.0, "com": 0, "ks": 84.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 55.0, "a2549": 53.0, "a18": 97.0, "price": 900000.0, "psrc": "Tabla de precios Alina"}, {"name": "@angelinaraujo", "full": "Angelina Araujo", "plat": "ig", "fol": 158900.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 34500.0, "views": 55600.0, "likes": 3100.0, "com": 0, "ks": 82.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 66.0, "a2549": 63.0, "a18": 98.0, "col": 69.0, "price": 4700000.0, "psrc": "Tabla de precios Alina"}, {"name": "@nicolascuervoc", "full": "Nicolás Cuervo", "plat": "ig", "fol": 27800.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 7300.0, "views": 20400.0, "likes": 745.0, "com": 0, "ks": 76.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 57.0, "a18": 98.0, "col": 4.0, "price": 3100000.0, "psrc": "Klear (Est. Instagram Price, video)"}, {"name": "@cami8benavides", "full": "Camila Benavides", "plat": "ig", "fol": 162200.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 41300.0, "views": 45900.0, "likes": 2600.0, "com": 0, "ks": 85.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 18.0, "a2549": 77.0, "a18": 99.0, "bog": 81.0, "cal": 10.0, "col": 67.0, "price": 7100000.0, "psrc": "Klear (Est. Instagram Price, video)"}, {"name": "@rookiesf1", "full": "Aura y Santi (Rookies)", "plat": "ig", "fol": 172400.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 50700.0, "views": 29000.0, "likes": 2700.0, "com": 0, "ks": 85.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 20.0, "a2549": 68.0, "a18": 97.0, "price": 6400000.0, "psrc": "Klear (Est. Instagram Price, video)"}, {"name": "@sophieecheverri", "full": "Sophie Echeverri", "plat": "ig", "fol": 129700.0, "terr": "", "bio": "Ciudad: Medellín", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 38500.0, "views": 79800.0, "likes": 4000.0, "com": 0, "ks": 83.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 65.0, "a2549": 47.0, "a18": 98.0, "bog": 12.0, "cal": 25.0, "med": 56.0, "col": 80.0, "price": 5500000.0, "psrc": "Tabla de precios Alina"}, {"name": "@manuelagiraldod", "full": "Manuela Giraldo", "plat": "ig", "fol": 208200.0, "terr": "", "bio": "Ciudad: Cali", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 61300.0, "views": 79700.0, "likes": 4900.0, "com": 0, "ks": 85.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "a18": 98, "a18est": true, "price": 6300000.0, "psrc": "Klear (Est. Instagram Price, video)"}, {"name": "@marialauraqd", "full": "María Laura Quintero", "plat": "ig", "fol": 1300000.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 17900.0, "views": 30600.0, "likes": 1224, "com": 0, "ks": 91.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 59.0, "a2549": 52.0, "a18": 96.0, "bog": 43.0, "cal": 20.0, "med": 12.0, "col": 58.0, "price": 9000000.0, "psrc": "Tabla de precios Alina"}, {"name": "@emmanuelrestrepozapata", "full": "Emmanuel Restrepo", "plat": "ig", "fol": 487500.0, "terr": "", "bio": "Ciudad: Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "reach": 147100.0, "views": null, "likes": 5400.0, "com": 0, "ks": 86.0, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "muj": 47.0, "a2549": 65.0, "a18": 98.0, "price": 9000000.0, "psrc": "Tabla de precios Alina"}, {"name": "@udsnoexisten", "full": "Nicolás Samper", "plat": "ig", "fol": 54400, "terr": "Fútbol", "bio": "Periodista deportivo: La FM, ESPN F90, columnista Futbolred", "src": "Klear (estimado)", "date": "2026-12-10", "views": 24500, "reach": 11100, "likes": 891, "com": 40, "ks": 87, "muj": 39, "a2549": 74, "bog": 78, "cal": 6, "med": 8, "a18": 99, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "price": 4900000.0, "psrc": "Klear (Est. Instagram Price, video)"}, {"name": "@guilloarango", "full": "Guillermo Arango", "plat": "ig", "fol": 41100, "terr": "Fútbol", "bio": "Periodista deportivo, Bogotá", "src": "Klear (estimado)", "date": "2026-12-10", "views": 25900, "reach": 10700, "likes": 734, "com": 26, "ks": 68, "muj": 34, "a2549": 74, "bog": 68, "cal": 12, "med": 7, "a18": 98, "c25": true, "cbs": true, "crm": true, "q": {"cf": 3, "bf": 3}, "price": 2500000.0, "psrc": "Klear (Est. Instagram Price, video)"}];
+const DEMO={name:'@talento.ejemplo',full:'Talento Ejemplo',plat:'ig',fol:38000,terr:'Music',bio:'DJ y curadora de fiestas electrónicas, Bogotá',src:'Mixto',date:today(),views:12400,reach:9800,likes:300,com:28,ks:72,muj:46,a2549:70,bog:52,cal:14,med:19,a18:88,c25:true,cbs:true,crm:true,q:{cf:5,bf:4}};
+if(!crew){crew=JSON.parse(JSON.stringify(SEED));store.set('heiny7-crew',crew)}
+
+const setTerr=()=>{const v=$('terr').value;$('terr').innerHTML=TERR.map(t=>`<option>${esc(t)}</option>`).join('');if(v&&TERR.includes(v))$('terr').value=v};setTerr();
+$('rubric').innerHTML=['cf','bf'].map(k=>`<div class="card2"><div class="h">${RUB[k][0]}</div><div class="dots" role="group" aria-label="${RUB[k][0]}">${[1,2,3,4,5].map(n=>`<button type="button" data-q="${k}" data-n="${n}" aria-pressed="false">${n}</button>`).join('')}</div><p id="${k}t"></p></div>`).join('');
+const fill=d=>{if(d.terr&&!TERR.includes(d.terr)){TERR=[...TERR,d.terr];setTerr()}FIELDS.forEach(f=>$(f).value=d[f]??'');CHK.forEach(c=>$(c).checked=!!d[c]);Q={cf:3,bf:3,...(d.q||{})}};
+const read=()=>{const d={};const b=cur!=null&&crew[cur]?crew[cur]:{};['col','nocol','a18est','psrc','colest'].forEach(k=>{if(b[k]!=null)d[k]=b[k]});FIELDS.forEach(f=>{const v=$(f).value;d[f]=NUM.has(f)?(v===''?NaN:parseFloat(v)):v});CHK.forEach(c=>d[c]=$(c).checked);d.q={...Q};return d};
+
+function evalT(d){
+ const f=d.fol||0,ig=d.plat!=='tt',vb=pick(f,ig?B.vIG:B.vTT)[1],erb=ig?B.erIG:pick(f,B.erTT)[1],s={},x={vb,erb};
+ const pc=['bog','cal','med'].filter(k=>ok(d[k])).reduce((a,k)=>a+d[k],0);x.pc=pc>0?Math.min(100,pc):ok(d.col)?d.col:d.nocol?0:null;x.pcCol=!(pc>0)&&(ok(d.col)||!!d.nocol);
+ const av=[x.pc,ok(d.a2549)?d.a2549:null].filter(v=>v!=null);s.aud=av.length?av.reduce((a,b)=>a+b,0)/av.length:null;
+ if(d.views>0&&f>0){x.vr=d.views/f*100;s.vw=curve(x.vr/vb)}else if(d.reach>0&&f>0){x.vr=d.reach/f*100;s.vw=curve(x.vr/(vb*.8))}else s.vw=null;
+ x.er=d.views>0&&(d.likes||d.com)?((d.likes||0)+(d.com||0))/d.views*100:null;
+ s.cf=(d.q?.cf||3)*20;s.bf=(d.q?.bf||3)*20;s.inf=ok(d.ks)?Math.min(100,d.ks):null;
+ const base=d.reach>0?d.reach:d.views>0?d.views:null;
+ x.savR=d.sav>0&&base?d.sav/base*100:AS.sav;x.savReal=d.sav>0&&!!base;
+ x.shaR=d.sha>0&&base?d.sha/base*100:AS.sha;x.shaReal=d.sha>0&&!!base;
+ x.menR=d.men>0&&base?d.men/base*100:AS.men;x.menReal=d.men>0&&!!base;
+ x.ssS=curve((x.savR+x.shaR)/B.ss);x.menS=curve(x.menR/B.men);x.sosS=ok(AS.sos)?Math.max(0,Math.min(100,AS.sos)):null;
+ s.des=base?(x.ssS*.5+x.menS*.25+(x.sosS??x.menS)*.25):null;
+ const cv=pick(f,CPV);x.cpmB=cv[1];x.cvT=cv[2];const vb2=d.views>0?d.views:d.reach>0?d.reach:null;x.cpmViews=d.views>0;
+ if(d.price>0&&vb2){x.usd=d.price/TRM;x.cpm=x.usd/vb2*1000;s.ce=curve(x.cpmB/x.cpm)}else s.ce=null;
+ let n=0,dd=0;COMP.forEach(([k])=>{if(s[k]!=null&&HW[k]>0){n+=s[k]*HW[k];dd+=HW[k]}});const score=dd?n/dd:0;
+ const fails=[],warn=[];FILT.forEach(([k,lb])=>{const pass=k==='a18'?d.a18>=70:!!d[k];if(!pass){if(RQ[k]===5)fails.push(lb);else if(RQ[k]===3)warn.push(lb)}});
+ return{s,x,score,fails,warn,tier:tierOf(f)}}
+const statusOf=r=>r.fails.length?['Bloqueado','no']:Math.round(r.score)>=75?['Alto - Heiny Talent','ok']:Math.round(r.score)>=60?['Medio','mid']:['Bajo','no'];
+const foot=(id,lv,label,text)=>{$(id).innerHTML=`<span class="vd v-${lv}">${esc(label)}</span><p>${esc(cap(text))}</p>`};
+const krow=(name,tag,res,bench,sc,bar,mark,stag)=>{const l=lvlOf(sc);return`<div class="kr"><div class="kh"><b>${esc(name)}</b>${tag?`<span class="tag ${stag?'s':''}">${esc(tag)}</span>`:''}</div><div class="kv"><span>Resultado <b>${res==null?'sin dato':esc(res)}</b></span><span>Bench <b>${esc(bench)}</b></span><span class="pill ${l[1]}"><i></i>${l[0]}</span></div><div class="kb"><i style="width:${Math.max(0,Math.min(100,bar||0))}%;background:linear-gradient(90deg,#16b552,var(--lime))"></i><em style="left:calc(${mark}% - 1px)"></em></div></div>`};
+const lvRub=['','No cumple','Débil','Cumple','Fuerte','Referente'];
+const rub=(k,v)=>`<div class="lvl">${[1,2,3,4,5].map(n=>`<span class="${n===v?'on':''}">${n}</span>`).join('')}</div><p style="font-size:12.8px"><b>Nivel ${v}: ${lvRub[v]}.</b> ${esc(RUB[k][1][v-1])}</p><p class="note">Convención: nivel 3 = 60 (cumple). 4 = 80. 5 = 100.</p>`;
+
+function render(){
+ const d=read();['cf','bf'].forEach(k=>{document.querySelectorAll(`[data-q="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===Q[k]));$(k+'t').textContent=`${Q[k]}: ${RUB[k][1][Q[k]-1]}`});
+ store.set('heiny7-draft',d);const r=evalT(d),st=statusOf(r),s=r.s,x=r.x;
+ const ph=PH[d.name];$('av').style.backgroundImage=ph?`url(${ph})`:'';$('av').textContent=ph?'':((d.full||d.name||'?').replace('@','').trim()[0]||'?').toUpperCase();
+ $('nm').textContent=d.full||d.name||'Talento sin nombre';$('hd').innerHTML=`${esc(d.name||'')}<b>${kfmt(d.fol)} seguidores ${d.plat==='tt'?'TikTok':'Instagram'}</b>`;$('ds').textContent=[d.bio,d.terr,r.tier].filter(Boolean).join(' - ');
+ $('srcp').textContent=(d.src||'')+(d.date?' '+d.date:'');
+ $('ptiles').innerHTML=`<div class="tile"><small>VIEWS PROMEDIO</small><b>${kfmt(d.views)}</b><span>${x.vr!=null?fmt(x.vr,1)+'% de seguidores; bench '+x.vb+'%':'sin dato'}</span></div><div class="tile"><small>ER POR VIEWS</small><b>${x.er!=null?fmt(x.er,2)+'%':'–'}</b><span>bench ${fmt(x.erb,1)}% (Creator House)</span></div><div class="tile"><small>ALCANCE FEED</small><b>${kfmt(d.reach)}</b><span>promedio por pieza</span></div>`;
+ {const vOk=s.vw!=null&&s.vw>=60,eOk=x.er!=null&&x.er>=x.erb;const lv=s.vw==null&&x.er==null?'na':vOk&&eOk?'ok':vOk||eOk?'mid':'no';
+  foot('f-perfil',lv,lv==='ok'?'Rinde sobre el mercado':lv==='mid'?'Rinde parcial':lv==='na'?'Sin data':'Bajo el mercado',`${x.vr!=null?`Sus views llegan al ${fmt(x.vr,1)}% de sus seguidores (bench ${x.vb}% para su tier)`:'Sin views'}${x.er!=null?` y su ER por views es ${fmt(x.er,2)}% (bench ${fmt(x.erb,1)}%)`:''}. ${vOk&&eOk?'Lo ven más y le responden más que al promedio.':vOk?'Lo ven mucho, pero la interacción está por debajo.':eOk?'Interactúan bien, pero llega a menos gente de lo esperado.':'Está por debajo del mercado en alcance e interacción.'}`)}
+ // Heiny Score
+ const sc=Math.round(r.score),C=2*Math.PI*70,rc=r.fails.length?'#ff2d45':sc>=75?'#22e36b':sc>=60?'#f5a524':'#ff2d45';
+ $('ring').innerHTML=`<circle cx="85" cy="85" r="70" fill="none" stroke="#13261a" stroke-width="14"/><circle cx="85" cy="85" r="70" fill="none" stroke="${rc}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-sc/100)}" transform="rotate(-90 85 85)" style="filter:drop-shadow(0 0 8px ${rc}88)"/><text x="85" y="88" text-anchor="middle" font-size="44" font-weight="800" fill="#eaf7ee">${sc}</text><text x="85" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#8fb59b">DE 100</text>`;
+ $('smark').style.left=sc+'%';$('hsband').textContent=st[0];$('hsband').className='wt'+(st[1]==='ok'?'':' m');
+ const tw=COMP.reduce((a,[k])=>a+(s[k]!=null?HW[k]:0),0);
+ $('comp').innerHTML='<thead><tr><th>Componente</th><th>Peso</th><th>Puntaje</th><th style="width:28%">vs 60</th><th>Aporte</th></tr></thead><tbody>'+COMP.map(([k,n,src])=>{const v=s[k],l=lvlOf(v);return`<tr><td><b>${n}</b><br><span class="tag ${src.startsWith('Supuesto')?'s':''}">${src}</span></td><td class="n">${HW[k]}%</td><td class="n">${v==null?'–':Math.round(v)} <span class="pill ${l[1]}"><i></i>${l[0]}</span></td><td><div class="cb"><i style="width:${v??0}%;background:${v==null?'#26372d':v>=75?'var(--g)':v>=60?'var(--amber)':'#ff6a7a'}"></i><em></em></div></td><td class="n">${v==null||!tw?'–':fmt(v*HW[k]/tw,1)}</td></tr>`}).join('')+`<tr><td><b>Heiny Score</b></td><td class="n">100%</td><td class="n" colspan="3">${sc} de 100</td></tr></tbody>`;
+ {const av=COMP.filter(([k])=>s[k]!=null).sort((a,b)=>s[b[0]]-s[a[0]]),hi=av.slice(0,2).map(c=>`${c[1]} (${Math.round(s[c[0]])})`),lo=av[av.length-1];
+  foot('f-hs',st[1],r.fails.length?'No recomendado':sc>=75?'Recomendado':sc>=60?'Con potencial':'No recomendado',r.fails.length?`Bloqueado por filtros indispensables: ${r.fails.join(', ').toLowerCase()}.`:`${sc}/100: ${sc>=75?'entra al crew como Heiny Talent':sc>=60?'está al nivel del mercado; entra según rol y presupuesto':'está por debajo del mercado'}. Lo sostienen ${hi.join(' y ')}; lo frena ${lo[1]} (${Math.round(s[lo[0]])}).${r.warn.length?' Revisar: '+r.warn.join(', ').toLowerCase()+'.':''}`)}
+ // Filtros
+ $('filt').innerHTML=FILT.map(([k,lb,src])=>{const pass=k==='a18'?d.a18>=70:!!d[k];const val=k==='a18'?(d.a18est?'validado en scouting':ok(d.a18)?fmt(d.a18)+'%':'sin dato'):pass?'Validado':'Sin validar';return`<div class="fl"><span><b>${lb}</b> <span style="color:var(--soft);font-size:12px">${esc(val)}</span><br><span class="tag">${RQN[RQ[k]]}</span> <span class="tag">${src}</span></span><span class="pill ${pass?'p-top':RQ[k]===5?'p-low':'p-mid'}"><i></i>${pass?'Cumple':'No cumple'}</span></div>`}).join('');
+ foot('f-filt',r.fails.length?'no':r.warn.length?'mid':'ok',r.fails.length?'Bloqueado':r.warn.length?'Con alertas':'Cumple',r.fails.length?`No pasa: ${r.fails.join(', ').toLowerCase()}. No entra al crew aunque tenga buen score.`:r.warn.length?`Pasa los indispensables. Revisar: ${r.warn.join(', ').toLowerCase()}.`:'Pasa todos los filtros de consumo responsable validados en el scouting. Puede evaluarse.')
+ // Audiencia
+ const W=k=>`Peso ${HW[k]}%`;['aud','vw','cf','bf','inf','des','ce'].forEach(k=>$('w-'+k).textContent=W(k));
+ const mw=ok(d.muj)?d.muj:null;
+ $('b-aud').innerHTML=`<div class="row"><span>Mujeres <b>${mw==null?'–':fmt(mw)+'%'}</b></span><span>Hombres <span class="m">${mw==null?'–':fmt(100-mw)+'%'}</span></span></div><div class="gbar"><i style="width:${mw??50}%"></i></div><div class="ct">${[['BOG',d.bog],['CALI',d.cal],['MED',d.med],['OTRAS',x.pc!=null?100-x.pc:NaN]].map(([n,v])=>`<div><small>${n}</small><b>${ok(v)?fmt(v)+'%':'–'}</b></div>`).join('')}</div>`
+  +krow(x.pcCol?(d.colest?'En Colombia (estimado para el ejercicio)':'En Colombia (sin dato de ciudades)'):'En ciudades prioritarias','Klear',x.pc!=null?fmt(x.pc)+'%':null,'60%',x.pc,x.pc,60)+krow('Audiencia de 25 a 49 años','Klear',ok(d.a2549)?fmt(d.a2549)+'%':null,'60%',ok(d.a2549)?d.a2549:null,d.a2549,60)+`<p class="note">Puntaje = promedio de los dos %. Convención Alina: 60% = cumple. La línea blanca es el bench.</p>`;
+ {const l=lvlOf(s.aud);foot('f-aud',l[2],l[0],s.aud==null?'Sin data de audiencia.':`${x.pc!=null?fmt(x.pc)+(x.pcCol?'% de su audiencia está en Colombia':'% de su audiencia está en Bogotá, Cali y Medellín'):''}${ok(d.a2549)?` y ${fmt(d.a2549)}% tiene entre 25 y 49 años`:''}. ${s.aud>=75?'Audiencia muy alineada al target Heineken.':s.aud>=60?'Audiencia alineada al target.':'Audiencia poco alineada al target.'}`)}
+ // Views
+ $('b-vw').innerHTML=krow('Views / seguidores','Virev 2026',x.vr!=null?fmt(x.vr,1)+'%':null,x.vb+'% ('+r.tier+')',s.vw,s.vw,60)+`<p class="note">Puntaje 60 = igual al benchmark de su tier; 100 = el triple o más.</p>`;
+ {const l=lvlOf(s.vw);foot('f-vw',l[2],l[0],s.vw==null?'Sin views.':`${kfmt(d.views)} views por pieza, el ${fmt(x.vr,1)}% de sus seguidores, frente a ${x.vb}% esperado para su tier: ${x.vr>=x.vb*1.5?'muy por encima':x.vr>=x.vb?'por encima':'por debajo'} del mercado.`)}
+ // CF BF
+ ['cf','bf'].forEach(k=>{$('b-'+k).innerHTML=rub(k,Q[k]);const v=Q[k],l=lvlOf(s[k]);foot('f-'+k,l[2],l[0],`Nivel ${v} de 5 (${lvRub[v].toLowerCase()}): ${RUB[k][1][v-1]}${v===3?' Calificarlo con el equipo define si sube.':''}`)});
+ // Influence
+ $('b-inf').innerHTML=krow('Influence Score','Klear',ok(d.ks)?fmt(d.ks):null,'60',s.inf,s.inf,60)+`<p class="note">Indicador propio de Klear. Convención Alina: 60 = cumple, 75+ = alto.</p>`;
+ {const l=lvlOf(s.inf);foot('f-inf',l[2],l[0],s.inf==null?'Sin Influence Score de Klear.':`Influence Score de ${fmt(d.ks)} en Klear: ${s.inf>=75?'influencia alta en su red.':s.inf>=60?'influencia media.':'influencia baja frente a lo esperado.'}`)}
+ // Costo eficiencia
+ $('b-ce').innerHTML=krow('CPM del talento (USD)','OpenSponsorship 2026',x.cpm!=null?'$'+fmt(x.cpm,0)+' por 1.000 '+(x.cpmViews?'views':'de alcance'):null,'$'+x.cpmB+' ('+x.cvT+')',s.ce,s.ce,60)+`<p class="note">Precio del reel ${d.price>0?'$'+fmt(d.price/1e6,1)+' M COP ($'+fmt(x.usd)+' USD, TRM '+fmt(TRM,2)+')':'sin precio'}. Menor CPM es mejor: 60 = igual a la mediana del tier.</p>`;
+ {const l=lvlOf(s.ce);foot('f-ce',l[2],l[0],s.ce==null?'Sin precio o sin views: no se puede calcular. No cuenta en el score.':`Cada 1.000 ${x.cpmViews?'views':'personas alcanzadas'} cuestan $${fmt(x.cpm)} USD frente a $${x.cpmB} de mediana para ${x.cvT}: ${x.cpm<=x.cpmB/1.5?'mucho más barato que el mercado.':x.cpm<=x.cpmB?'más barato que el mercado.':x.cpm<=x.cpmB*2?'más caro que el mercado.':'muy caro frente al mercado.'}`)}
+ // Desire
+ const sup=b=>b?'Real':'Supuesto';
+ $('b-des').innerHTML=`<div style="display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"><div>`+krow('Guardados + sends','Dash Social',`${fmt(x.savR,1)}% + ${fmt(x.shaR,1)}% del alcance`,fmt(B.ss,2)+'% combinado',x.ssS,x.ssS,60,0)+`<p class="note">Guardados: <b>${sup(x.savReal)}</b>. Sends: <b>${sup(x.shaReal)}</b>. Pesa 50% del Desire.</p></div><div>`
+  +krow('Menciones orgánicas',sup(x.menReal),fmt(x.menR,1)+'% del alcance','1% (supuesto)',x.menS,x.menS,60,!x.menReal)+`<p class="note">Pesa 25% del Desire.</p>`
+  +krow('Share of Search','Google Trends',ok(AS.sos)?fmt(AS.sos):null,'60',x.sosS,x.sosS,60)+`<p class="note">Dato mensual de la marca (0 a 100), igual para todos los talentos. Pesa 25%.</p></div></div>`;
+ {const l=lvlOf(s.des),anyS=!x.savReal||!x.shaReal||!x.menReal;foot('f-des',l[2],l[0],s.des==null?'Sin alcance para calcular el Desire Score.':`Desire Score ${Math.round(s.des)}. ${s.des>=75?'Señales de deseo altas.':s.des>=60?'Señales de deseo en el nivel del mercado.':'Señales de deseo bajas.'}${anyS?' Calculado con supuestos (guardados '+AS.sav+'%, sends '+AS.sha+'%, menciones '+AS.men+'% del alcance); se reemplaza con data real.':''}`)}
+ $('interests').innerHTML='<span class="lb">INTERESES:</span>'+TERR.filter(t=>INT.includes(t)).map(t=>`<span class="chip">✦ ${esc(t)}</span>`).join('')+`<span class="crit">Criterio activo:<b>Heineken - ${INT.length} intereses</b></span>`;
+ $('intsel').innerHTML=TERR.map(t=>`<button type="button" class="chip ${INT.includes(t)?'':'off'}" data-int="${esc(t)}" aria-pressed="${INT.includes(t)}">${INT.includes(t)?'✓ ':''}${esc(t)}</button>`).join('');
+ return{d,r}}
+
+function renderCrit(){
+ $('wsl').innerHTML=COMP.map(([k,n])=>`<div class="card2"><label class="h" for="hw-${k}">${n}<b id="hwv-${k}">${HW[k]}%</b></label><input type="range" id="hw-${k}" data-w="${k}" min="0" max="50" value="${HW[k]}"></div>`).join('');
+ const t=COMP.reduce((a,[k])=>a+HW[k],0);$('wtot').textContent=`Total ${t}%${t!==100?': el score se normaliza, pero conviene que sume 100%.':''}`;
+ ['sav','sha','men','sos'].forEach(k=>$('a-'+k).value=AS[k]);
+ $('reqs').innerHTML=FILT.map(([k,lb])=>`<div class="card2"><div class="h">${lb}<span>${RQN[RQ[k]]}</span></div><div class="req" role="group" aria-label="${lb}">${[1,3,5].map(n=>`<button type="button" data-rq="${k}" data-n="${n}" aria-pressed="${RQ[k]===n}">${n} ${RQN[n]}</button>`).join('')}</div></div>`).join('')}
+
+function renderCrew(){
+ const rows=crew.map((c,i)=>({...c,i,r:evalT(c)})).sort((a,b)=>b.r.score-a.r.score);
+ $('crewlist').innerHTML=crew.map(c=>`<option value="${esc(c.name)}">`).join('');
+ $('crewt').innerHTML='<thead><tr><th>Talento</th><th>Territorio</th><th>Tier</th><th>Heiny Score</th><th>Rango</th><th>Views/seg.</th><th>ER por views</th><th>CPM USD</th><th>Fuente</th><th></th></tr></thead><tbody>'+(rows.map(c=>{const st=statusOf(c.r);return`<tr><td data-l="Talento"><b>${esc(c.name)}</b></td><td data-l="Territorio">${esc(c.terr)}</td><td data-l="Tier">${c.r.tier}</td><td class="n" data-l="Heiny Score"><b>${Math.round(c.r.score)}</b></td><td data-l="Rango"><span class="pill ${st[1]==='ok'?'p-top':st[1]==='mid'?'p-mid':'p-low'}"><i></i>${st[0]}</span></td><td class="n" data-l="Views/seg.">${c.r.x.vr!=null?fmt(c.r.x.vr,1)+'%':'–'}</td><td class="n" data-l="ER por views">${c.r.x.er!=null?fmt(c.r.x.er,2)+'%':'–'}</td><td class="n" data-l="CPM USD">${c.r.x.cpm!=null?'$'+fmt(c.r.x.cpm):'–'}</td><td data-l="Fuente">${esc(c.src||'')}</td><td style="white-space:nowrap"><button class="sbtn" data-open="${c.i}" type="button">Abrir</button> <button class="sbtn" data-del="${c.i}" type="button">Quitar</button></td></tr>`}).join('')||'<tr><td colspan="10">Importa el Excel del crew o guarda el talento actual.</td></tr>')+'</tbody>';
+ const n=rows.length,avg=n?rows.reduce((a,c)=>a+c.r.score,0)/n:0,cnt=t=>rows.filter(c=>statusOf(c.r)[0].startsWith(t)).length;
+ $('crewsum').innerHTML=`<div><b>${n}</b><span>Talentos</span></div><div><b>${Math.round(avg)}</b><span>Heiny promedio</span></div><div><b>${cnt('Alto')}</b><span>Alto (75+)</span></div><div><b>${cnt('Medio')}</b><span>Medio (60 a 74)</span></div><div><b>${cnt('Bajo')}</b><span>Bajo (menos de 60)</span></div><div><b>${cnt('Bloq')}</b><span>Bloqueados</span></div>`;
+ if(!n)foot('f-crew','na','Sin data','Todavía no hay talentos en el crew.');
+ else foot('f-crew',cnt('Alto')?'ok':cnt('Medio')?'mid':'no',cnt('Alto')?`${cnt('Alto')} recomendados`:cnt('Medio')?'Con potencial':'Ninguno recomendado',`El más alto es ${rows[0].name} con ${Math.round(rows[0].r.score)}. ${cnt('Alto')} en rango alto, ${cnt('Medio')} en medio y ${cnt('Bajo')} en bajo de ${n}. Cultural Fit y Brand Fit en nivel 3 hasta que el equipo los califique.`)}
+
+function renderBench(){
+ const rows=[['Heiny Score: rangos','Alto 75+ (Heiny Talent) - Medio 60 a 74 - Bajo menos de 60; 60 = mercado','Convención Alina; se recalibra con percentiles de talentos Heineken','Criterio Alina'],['Views / seguidores (Instagram)','1-10K 52% - 10-100K 30% - 100-500K 25% - 500K-1M 18% - 1M+ 13%','Virev, 72.395 creadores y 551.527 reels patrocinados, 2025-2026','Mercado'],['Views / seguidores (TikTok)','1-10K 27% - 10-100K 17% - 100-500K 15% - 500K-1M 13% - 1M+ 8%','Virev, 9.163 creadores, 2025-2026','Mercado'],['ER por views (Instagram)','2,4% a 3,0%; referencia 2,7%','Creator House, 12.505 reels 2026','Mercado'],['Guardados + sends','1,05% del alcance por reel','Dash Social, Reels Performance Benchmarks 2026','Mercado'],['Guardados y sends del talento','3% y 4% del alcance cuando no hay data real','Supuesto para el ejercicio','Supuesto'],['Menciones orgánicas','1% del alcance; sin benchmark público','Supuesto para el ejercicio','Supuesto'],['Share of Search','Índice mensual 0 a 100 de la marca','Google Trends','Mercado'],['Costo eficiencia (CPM)','Costo por 1.000 views, mediana por tier: Nano $130 - Micro $140 - Mid $190 - Macro $100 - Mega $70 (USD)','OpenSponsorship 2026, citado en inBeat Influencer Marketing Benchmark Report; precios COP a USD con TRM 3.490,52 (8 dic 2026)','Mercado'],['Influence Score','Escala 0 a 100 propia de Klear; 60 = cumple','Klear','Klear'],['Audiencia y geo-mix','60% de la audiencia en ciudades prioritarias y en 25 a 49 años = cumple','Demografía de Klear; convención Alina','Criterio Alina'],['Cultural Fit y Brand Fit','Rúbrica 1 a 5; nivel 3 = 60','Equipo Alina','Criterio Alina'],['Filtro audiencia 18+','Mínimo 70% de la audiencia mayor de 18','HEINEKEN Responsible Marketing Code','Filtro'],['Filtro edad del talento','Talentos de 25 años o más','WFA Responsible Marketing Pact','Filtro']];
+ $('bt').innerHTML='<thead><tr><th>KPI</th><th>Benchmark</th><th>Fuente</th><th>Tipo</th></tr></thead><tbody>'+rows.map(r=>`<tr><td data-l="KPI"><b>${r[0]}</b></td><td data-l="Benchmark">${r[1]}</td><td data-l="Fuente">${r[2]}</td><td data-l="Tipo"><span class="tag ${r[3]==='Supuesto'?'s':''}">${r[3]}</span></td></tr>`).join('')+'</tbody>'}
+
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+const MAP={name:['arroba','usuario','handle','talento'],full:['nombre','name'],plat:['red','plataforma','network'],fol:['seguidores','followers'],terr:['territorio'],src:['fuente'],date:['fecha'],bio:['bio','descripcion'],views:['views','vistas','reproducciones'],reach:['alcance','reach'],likes:['likes','megusta'],com:['comentarios','comments'],ks:['influencescore','influence','klearinfluence'],sav:['guardados','saves'],sha:['compartidos','shares','sends'],men:['menciones'],muj:['mujeres','women'],bog:['bogota'],cal:['cali'],med:['medellin'],a2549:['audiencia2549','edad2549','2549'],a18:['audiencia18','mayores18','18'],price:['precio','precioreel','reel','price']};
+const num=v=>parseFloat(String(v).replace(/[^0-9.,-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
+$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;show('crew');
+ try{if(!window.XLSX)throw new Error('el lector de Excel no cargó');const wb=XLSX.read(await file.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});let n=0;
+  rows.forEach(row=>{const t={q:{cf:3,bf:3},plat:'ig',terr:'Music',src:'Klear (estimado)',date:today(),c25:true,cbs:true,crm:true};
+   for(const[col,val]of Object.entries(row)){const c=norm(col);for(const[f,al]of Object.entries(MAP))if(al.includes(c))t[f]=NUM.has(f)?num(val):String(val).trim()}
+   if(!t.name&&t.full)t.name=t.full;t.plat=norm(t.plat).includes('tik')?'tt':'ig';if(t.name){crew.push(t);n++}});
+  store.set('heiny7-crew',crew);$('impmsg').textContent=`${n} talentos importados de ${file.name}.`;renderCrew()}
+ catch(err){$('impmsg').textContent='No se pudo leer el archivo: '+err.message}e.target.value=''});
+
+function show(v){document.querySelectorAll('.nav [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);if(v==='crew')renderCrew();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}
+const drawer=(on,tab)=>{$('dr').classList.toggle('on',on);$('ov').classList.toggle('on',on);if(tab)dtab(tab)};
+const dtab=t=>{document.querySelectorAll('.dtabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.d===t));$('d-crit').hidden=t!=='crit';$('d-data').hidden=t!=='data'};
+document.querySelectorAll('.nav [role=tab]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+document.querySelectorAll('.dtabs button').forEach(b=>b.addEventListener('click',()=>dtab(b.dataset.d)));
+$('openc').addEventListener('click',()=>drawer(true,'crit'));$('adj').addEventListener('click',()=>drawer(true,'data'));
+$('closec').addEventListener('click',()=>drawer(false));$('ov').addEventListener('click',()=>drawer(false));$('apply').addEventListener('click',()=>{drawer(false);syncCrew()});
+addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)});
+['brief','tgt','cit'].forEach(k=>{$('b-'+k).value=BR[k];$('b-'+k).addEventListener('input',e=>{BR[k]=e.target.value;store.set('heiny5-brief',BR)})});
+const syncCrew=()=>{if(cur!=null&&crew[cur]){crew[cur]=read();store.set('heiny7-crew',crew)}};
+$('d-data').addEventListener('input',render);$('d-data').addEventListener('change',()=>{render();syncCrew()});
+$('rubric').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){Q[b.dataset.q]=+b.dataset.n;render();syncCrew()}});
+$('intsel').addEventListener('click',e=>{const b=e.target.closest('[data-int]');if(!b)return;const t=b.dataset.int;INT=INT.includes(t)?INT.filter(x=>x!==t):[...INT,t];store.set('heiny4-int',INT);render()});
+$('wsl').addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;HW[k]=+e.target.value;store.set('heiny6-hw',HW);$('hwv-'+k).textContent=HW[k]+'%';const t=COMP.reduce((a,[c])=>a+HW[c],0);$('wtot').textContent=`Total ${t}%${t!==100?': el score se normaliza, pero conviene que sume 100%.':''}`;render()});
+['sav','sha','men','sos'].forEach(k=>$('a-'+k).addEventListener('input',e=>{const v=parseFloat(e.target.value);AS[k]=ok(v)?v:DAS[k];store.set('heiny5-as',AS);render()}));
+$('reqs').addEventListener('click',e=>{const b=e.target.closest('[data-rq]');if(!b)return;RQ[b.dataset.rq]=+b.dataset.n;store.set('heiny5-rq',RQ);renderCrit();render()});
+$('wreset').addEventListener('click',()=>{HW={...DHW};AS={...DAS};RQ={a18:5,c25:5,cbs:5,crm:5};store.set('heiny6-hw',HW);store.set('heiny5-as',AS);store.set('heiny5-rq',RQ);renderCrit();render()});
+$('demo').addEventListener('click',()=>{cur=null;fill(DEMO);render()});
+$('fotoin').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const name=$('name').value||'_';const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),z=240,sc=Math.max(z/img.width,z/img.height);c.width=c.height=z;c.getContext('2d').drawImage(img,(z-img.width*sc)/2,(z-img.height*sc)/2,img.width*sc,img.height*sc);PH[name]=c.toDataURL('image/jpeg',.82);store.set('heiny5-photos',PH);URL.revokeObjectURL(img.src);render()};img.src=URL.createObjectURL(f);e.target.value=''});
+$('sform').addEventListener('submit',e=>{e.preventDefault();const q=norm($('q').value);const i=crew.findIndex(c=>norm(c.name).includes(q)||norm(c.full||'').includes(q));if(q&&i>=0){cur=i;fill(crew[i]);show('talento');render();$('q').value=''}else{$('q').value='';$('q').placeholder='No está en el crew: impórtalo o créalo en Ajustar data'}});
+$('save').addEventListener('click',()=>{const{d}=render();if(cur!=null&&crew[cur])crew[cur]=d;else{crew.push(d);cur=crew.length-1}store.set('heiny7-crew',crew);renderCrew()});
+$('crewt').addEventListener('click',e=>{const o=e.target.dataset.open,x=e.target.dataset.del;if(o!=null){cur=+o;fill(crew[cur]);render();show('talento')}if(x!=null){crew.splice(+x,1);if(cur===+x)cur=null;store.set('heiny7-crew',crew);renderCrew()}});
+$('crewclear').addEventListener('click',()=>{crew=[];cur=null;store.set('heiny7-crew',crew);renderCrew()});
+$('copy').addEventListener('click',async()=>{const{d,r}=render();const txt=`${d.full||d.name} (${d.name}) - Heiny Score ${Math.round(r.score)}/100 - ${statusOf(r)[0]}\n`+COMP.map(([k,n])=>`${n} (${HW[k]}%): ${r.s[k]==null?'sin data':Math.round(r.s[k])}`).join('\n')+`\nRangos: Alto 75+, Medio 60 a 74, Bajo menos de 60\nConclusión: ${$('f-hs').textContent}`;try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copiado'}catch(e){$('copy').textContent='No se pudo copiar'}setTimeout(()=>$('copy').textContent='Copiar',1400)});
+const dr=store.get('heiny7-draft',null);cur=dr?crew.findIndex(c=>c.name===dr.name):0;if(cur<0)cur=null;fill(dr||crew[0]||DEMO);
+renderBench();renderCrit();renderCrew();render();
+const h=location.hash.slice(1);if(['talento','crew','bench'].includes(h))show(h);
+}
+</script>
+</body>
+</html>
